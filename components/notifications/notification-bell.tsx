@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import type { NotificationItem } from "@/lib/notifications/types";
 
-const POLL_MS = 120_000;
+const POLL_MS = 600_000;
 
 export function NotificationBell({ canManage }: { canManage: boolean }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
