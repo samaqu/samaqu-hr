@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
@@ -79,6 +80,13 @@ export function Topbar({ user }: { user: SessionUser }) {
         </span>
       </div>
 
+      <Link
+        href="/reset-password"
+        prefetch={false}
+        className="text-[11px] sub underline whitespace-nowrap lg:hidden"
+      >
+        Ganti sandi
+      </Link>
       <button
         className="btn btn-g !px-2.5 !py-1 !text-[11px] lg:hidden"
         onClick={() => void signOut()}

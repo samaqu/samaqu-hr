@@ -375,6 +375,15 @@ export function Sidebar({
           <div className="text-[11px] sub truncate">
             {ROLE_LABELS[user.role]}
           </div>
+          {!collapsed && (
+            <Link
+              href="/reset-password"
+              prefetch={false}
+              className="text-[11px] sub underline"
+            >
+              Ganti kata sandi
+            </Link>
+          )}
         </div>
         {collapsed ? (
           <SidebarTooltip
