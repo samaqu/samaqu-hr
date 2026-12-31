@@ -21,10 +21,15 @@ import "@/components/recruitment-live/live.css";
 export function KandidatView({
   initial,
   initialError,
+  initialStage = "Semua",
+  initialSelectedId = null,
   canConvert,
 }: {
   initial: RecruitmentBoard | null;
   initialError?: string;
+  /** Filter dan pelamar yang langsung terbuka saat datang dari dashboard. */
+  initialStage?: string;
+  initialSelectedId?: string | null;
   canConvert: boolean;
 }) {
   const router = useRouter();
@@ -33,8 +38,8 @@ export function KandidatView({
   );
   const [query, setQuery] = useState("");
   const [jobFilter, setJobFilter] = useState("Semua");
-  const [stageFilter, setStageFilter] = useState("Semua");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [stageFilter, setStageFilter] = useState(initialStage);
+  const [selectedId, setSelectedId] = useState(initialSelectedId);
 
   useEffect(() => {
     setApplications(initial?.applications ?? []);

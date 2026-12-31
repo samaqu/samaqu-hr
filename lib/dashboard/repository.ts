@@ -6,28 +6,25 @@ import {
   buildAttendanceDailySummary,
 } from "@/lib/attendance/query";
 import { isoWeekday } from "@/lib/attendance/rules";
-import { isoDateJakarta } from "@/lib/datetime";
+import { formatWeekdayDateID, isoDateJakarta } from "@/lib/datetime";
 import { ACTIVE_WORKING_STATUSES } from "@/lib/employees/types";
 import { getRecruitmentOverviewBoard } from "@/lib/recruitment/live/candidates";
+import { formatInterviewTime } from "@/lib/recruitment/live/invitation";
+import { listOpenInterviews } from "@/lib/recruitment/live/interviews";
 import {
-  getInterviewDashboardStats,
-  listRecentInterviews,
-  type RecentInterview,
-} from "@/lib/recruitment/live/interviews";
-import { buildRecruitmentOverview } from "@/lib/recruitment/live/overview";
-import { formatRelativeID } from "@/lib/recruitment/format";
-import type { OverviewBoard } from "@/lib/recruitment/live/types";
-import type { Activity } from "@/lib/recruitment/types";
+  buildRecruitmentOverview,
+  toOverviewInterviews,
+} from "@/lib/recruitment/live/overview";
+import { effectiveStatus } from "@/lib/recruitment/live/validation";
+import { buildApplicantRows, type ApplicantRow } from "@/lib/dashboard/tasks";
+import type { Interview } from "@/lib/recruitment/types";
 
 export type RecruitmentDashboard = {
-  activeJobs: number;
-  totalCandidates: number;
-  pendingScreening: number;
-  newLast7Days: number;
-  jobHint: string;
-  upcomingInterviews: number;
-  todayInterviews: number;
-  activities: Activity[];
+  applicants: ApplicantRow[];
+  total: number;
+  stages: { stage: string; count: number }[];
+  openJobs: { id: string; title: string; count: number }[];
+  interviews: Interview[];
 };
 
 export type EmployeeDashboardStats = {
@@ -56,60 +53,66 @@ export type OwnEmployeeProfile = {
   joinedAt: string;
 };
 
-/** Hanya kejadian yang benar-benar tercatat: lamaran masuk & jadwal dibuat. */
-function buildActivities(
-  board: OverviewBoard,
-  recentInterviews: RecentInterview[],
-  now = new Date()
-): Activity[] {
-  const jobTitles = new Map(board.jobs.map((job) => [job.id, job.title] as const));
-
-  const applications: Activity[] = board.applications
-    .slice(0, 6)
-    .map((application) => ({
-      id: `application-${application.id}`,
-      actor: application.full_name,
-      before: " melamar sebagai ",
-      subject: jobTitles.get(application.job_id) ?? "lowongan",
-      after: "",
-      at: application.created_at,
-      label: formatRelativeID(new Date(application.created_at), now),
-    }));
-
-  const interviews: Activity[] = recentInterviews.map((interview) => ({
-    id: `interview-${interview.id}`,
-    actor: interview.applicant_name,
-    before: " dijadwalkan wawancara untuk posisi ",
-    subject: interview.job_title,
-    after: "",
-    at: interview.created_at,
-    label: formatRelativeID(new Date(interview.created_at), now),
-  }));
-
-  return [...applications, ...interviews]
-    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-    .slice(0, 5);
-}
-
 /** Ringkasan rekrutmen untuk Recruiter, HR Manager, dan Admin. */
-export async function getRecruitmentDashboardData(): Promise<RecruitmentDashboard> {
-  const [board, interviewStats, recentInterviews] = await Promise.all([
+export async function getRecruitmentDashboardData(
+  now = new Date()
+): Promise<RecruitmentDashboard> {
+  const [board, open] = await Promise.all([
     getRecruitmentOverviewBoard(),
-    getInterviewDashboardStats(),
-    listRecentInterviews(6),
+    listOpenInterviews(),
   ]);
-  const overview = buildRecruitmentOverview(board);
+  const jobTitles = new Map(board.jobs.map((job) => [job.id, job.title]));
+  const today = isoDateJakarta(now);
 
   return {
-    activeJobs: overview.activeJobs,
-    totalCandidates: board.total,
-    pendingScreening: overview.pendingScreening,
-    newLast7Days: overview.newLast7Days,
-    jobHint: overview.stats[0]?.hint ?? "",
-    upcomingInterviews: interviewStats.upcoming,
-    todayInterviews: interviewStats.today,
-    activities: buildActivities(board, recentInterviews),
+    applicants: buildApplicantRows(
+      board.applications.map((item) => ({
+        id: item.id,
+        name: item.full_name,
+        job: jobTitles.get(item.job_id) ?? "Lowongan",
+        stage: item.stage,
+      })),
+      open.map((item) => {
+        const day = isoDateJakarta(new Date(item.scheduled_at));
+        const date = formatWeekdayDateID(item.scheduled_at);
+        const time = `jam ${formatInterviewTime(item.scheduled_at)}`;
+        return day < today
+          ? { applicationId: item.application_id, when: "overdue", label: date }
+          : day === today
+            ? { applicationId: item.application_id, when: "today", label: time }
+            : {
+                applicationId: item.application_id,
+                when: "upcoming",
+                label: `${date} ${time}`,
+              };
+      })
+    ),
+    total: board.total,
+    stages: buildRecruitmentOverview(board).pipeline,
+    openJobs: board.jobs
+      .filter((job) => effectiveStatus(job.status, job.closes_at) === "Aktif")
+      .map((job) => ({
+        id: job.id,
+        title: job.title,
+        count: board.applications.filter((item) => item.job_id === job.id)
+          .length,
+      })),
+    interviews: toOverviewInterviews(
+      open.filter((item) => new Date(item.scheduled_at) >= now).slice(0, 4)
+    ),
   };
+}
+
+/** Kontrak Aktif yang tanggalnya sudah lewat; notifikasi hanya mencakup 30 hari ke depan. */
+export async function countExpiredContracts(): Promise<number> {
+  const { count, error } = await (await getServerSupabase())
+    .from("contracts")
+    .select("id,employees!inner(status)", { count: "exact", head: true })
+    .eq("status", "Aktif")
+    .lt("end_date", isoDateJakarta())
+    .neq("employees.status", "Nonaktif");
+  if (error) throw new Error("Data kontrak belum dapat dimuat");
+  return count ?? 0;
 }
 
 const JAKARTA_MONTH = new Intl.DateTimeFormat("en-CA", {

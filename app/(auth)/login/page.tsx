@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { HrIllustration } from "@/components/hr-illustration";
 import { getAuthUser } from "@/lib/auth/session";
 import { LoginForm } from "./login-form";
 
@@ -18,65 +19,50 @@ export default async function LoginPage({
   const linkError = error === "link";
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
+    <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-[1.1fr_1fr] lg:p-4">
       <div
-        className="hidden lg:flex flex-col justify-between p-12 text-white"
-        style={{
-          background: "linear-gradient(150deg,#2B2523 0%,#4A3F3B 100%)",
-        }}
+        className="relative overflow-hidden flex flex-col gap-12 h-[232px] lg:h-auto p-6 lg:p-12 text-white lg:rounded-[28px]"
+        style={{ background: "var(--pink)" }}
       >
-        <div className="flex items-center gap-3">
+        <HrIllustration className="absolute right-0 bottom-7 lg:bottom-0 h-[170px] lg:h-auto lg:w-full lg:max-h-[58%]" />
+
+        <div className="relative flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-xl grid place-items-center font-extrabold"
-            style={{ background: "var(--pink)" }}
+            className="w-11 h-11 rounded-xl grid place-items-center font-extrabold text-[18px]"
+            style={{ background: "var(--bg)", color: "var(--pink)" }}
           >
             S
           </div>
-          <div>
-            <div className="font-extrabold text-[19px] leading-none">
-              SAMAQU
-            </div>
-            <div className="text-[10px] font-semibold tracking-widest mt-1 opacity-70">
-              HRIS
-            </div>
+          <div className="font-extrabold text-[20px] tracking-tight">
+            SAMAQU HR
           </div>
         </div>
 
-        <div className="max-w-[420px]">
-          <div className="text-[30px] font-bold leading-tight">
-            Satu sistem untuk seluruh pengelolaan SDM.
-          </div>
-          <p className="mt-4 text-[14px] leading-relaxed opacity-80">
-            Karyawan, kontrak, dan rekrutmen dalam satu aplikasi internal yang
-            aman, dengan pembelajaran di Samaqu Academy.
+        <div className="relative hidden lg:block max-w-[480px]">
+          <p className="text-[44px] font-bold leading-[1.1] tracking-[-0.03em] text-balance">
+            Urusan tim SAMAQU, beres di satu tempat.
           </p>
-        </div>
-
-        <div className="text-[12px] opacity-60">
-          Akses hanya untuk akun internal yang diberikan administrator.
+          <p className="mt-5 text-[16px] leading-relaxed">
+            Rekrutmen, absensi, cuti, sampai gaji.
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-center p-6">
+      <main
+        className="relative flex-1 flex justify-center lg:items-center px-6 pt-9 pb-10 -mt-7 lg:mt-0 rounded-t-[28px] lg:rounded-none"
+        style={{ background: "var(--bg)" }}
+      >
         <div className="w-full max-w-[400px]">
-          <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div
-              className="w-9 h-9 rounded-lg grid place-items-center text-white font-extrabold"
-              style={{ background: "var(--pink)" }}
-            >
-              S
-            </div>
-            <div className="font-extrabold tracking-tight">SAMAQU HRIS</div>
-          </div>
-
-          <div className="h1 text-[26px]">Masuk ke HRIS</div>
-          <div className="sub mt-1 mb-6">
-            Gunakan akun internal yang diberikan administrator.
-          </div>
+          <h1 className="text-[30px] lg:text-[34px] font-bold tracking-[-0.03em] leading-tight">
+            Selamat datang
+          </h1>
+          <p className="sub text-[15px] mt-2 mb-8">
+            Masuk pakai akun yang diberikan administrator.
+          </p>
 
           {linkError && (
             <div
-              className="p-3 rounded-xl text-[12px] mb-5"
+              className="p-3 rounded-xl text-[13px] mb-5"
               style={{ background: "var(--badb)", color: "var(--bad)" }}
               role="alert"
             >
@@ -93,7 +79,7 @@ export default async function LoginPage({
             <LoginForm />
           </Suspense>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

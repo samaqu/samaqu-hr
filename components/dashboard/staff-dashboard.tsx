@@ -1,82 +1,74 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { HrIllustration } from "@/components/hr-illustration";
 import { Icon } from "@/components/icons";
-import { PageHead } from "@/components/page-head";
-import { ActivityCard } from "@/components/overview/activity-card";
+import type { HrTask } from "@/lib/dashboard/tasks";
 import { ACADEMY_URL } from "@/lib/external-links";
-import {
-  ALL_MODULES,
-  canAccess,
-  isModuleLive,
-  moduleVisibleFor,
-  type NavModule,
-} from "@/lib/navigation";
 import type { SessionUser } from "@/lib/session";
 import type {
   AttendanceDashboardStats,
   EmployeeDashboardStats,
   RecruitmentDashboard,
 } from "@/lib/dashboard/repository";
-import { ModuleCard } from "./module-card";
-import { SummaryCard } from "./summary-card";
+import { ApplicantList } from "./applicant-list";
+
+const todayLabel = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 export function StaffDashboard({
   user,
   recruitment,
   employees,
   attendance,
-  showEmployees,
+  hrTasks,
   error,
 }: {
   user: SessionUser;
   recruitment: RecruitmentDashboard | null;
+  /** Tiga data HR ini hanya terisi untuk HR Manager dan Admin. */
   employees: EmployeeDashboardStats | null;
   attendance: AttendanceDashboardStats | null;
-  showEmployees: boolean;
+  hrTasks: HrTask[];
   error?: string;
 }) {
-  const modules = ALL_MODULES.filter(
-    (module: NavModule) =>
-      module.id !== "dashboard" &&
-      !module.external &&
-      moduleVisibleFor(user.role, module, user.employeeId)
-  );
-  const externalModules = ALL_MODULES.filter(
-    (module) => module.external && canAccess(user.role, module)
-  );
-  const employeeStats = showEmployees ? employees : null;
-  const attendanceStats = showEmployees ? attendance : null;
-  const showStats = Boolean(recruitment || employeeStats);
-  const attendanceCard = attendanceStats
-    ? attendanceSummary(attendanceStats)
-    : null;
+  const today = todayLabel.format(new Date());
+  const todo =
+    hrTasks.reduce((sum, task) => sum + task.count, 0) +
+    (recruitment?.applicants.filter((row) => row.tone !== "none").length ?? 0);
 
   return (
     <>
-      <PageHead
-        title={`Halo, ${user.name}`}
-        subtitle={
-          showEmployees
-            ? "Ringkasan rekrutmen dan data karyawan dari data terbaru."
-            : "Ringkasan rekrutmen dari data terbaru."
-        }
+      <header
+        className="relative overflow-hidden rounded-[24px] p-6 lg:p-8 mb-5 text-white"
+        style={{ background: "var(--pink)" }}
       >
-        <Link
-          prefetch={false}
-          className="btn btn-g"
-          href="/recruitment/overview"
-        >
-          Buka Recruitment
-        </Link>
-        <a
-          className="btn btn-p"
-          href={ACADEMY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Samaqu Academy
-          <Icon name="external" style={{ width: 14 }} />
-        </a>
-      </PageHead>
+        <HrIllustration className="hidden md:block absolute right-0 bottom-0 h-full" />
+        <div className="relative md:max-w-[52%]">
+          <p className="text-[15px]">Halo, {user.name}</p>
+          <h1 className="text-[28px] lg:text-[36px] font-bold tracking-[-0.03em] leading-[1.15] mt-2 text-balance">
+            {error
+              ? "Data belum bisa dimuat"
+              : todo > 0
+                ? `${todo} hal perlu dikerjakan`
+                : "Semua sudah beres"}
+          </h1>
+          <p className="text-[14px] mt-2">{today}</p>
+          <a
+            className="btn mt-6"
+            style={{ background: "var(--bg)", color: "var(--pink)" }}
+            href={ACADEMY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Samaqu Academy
+            <Icon name="external" style={{ width: 14 }} />
+          </a>
+        </div>
+      </header>
 
       {error && (
         <div className="card p-6 mb-6">
@@ -88,169 +80,213 @@ export function StaffDashboard({
         </div>
       )}
 
-      {showStats && (
-        <div
-          className={`grid grid-cols-2 gap-4 mb-8 ${
-            employeeStats
-              ? "md:grid-cols-3 xl:grid-cols-5"
-              : "md:grid-cols-3"
-          }`}
-        >
-          {employeeStats && (
-            <>
-              <SummaryCard
-                label="Karyawan Aktif"
-                value={String(employeeStats.activeWorking)}
-                hint={
-                  <>
-                    <span className="block">
-                      {employeeStats.active} aktif, {employeeStats.probation} probation
-                    </span>
-                    <span className="block">
-                      {employeeStats.joinedThisMonth > 0
-                        ? `+${employeeStats.joinedThisMonth} bergabung bulan ini`
-                        : "Belum ada karyawan baru bulan ini"}
-                    </span>
-                  </>
-                }
-                href="/employees/direktori"
-              />
-              {attendanceCard && (
-                <SummaryCard
-                  label="Kehadiran Hari Ini"
-                  value={attendanceCard.value}
-                  hint={attendanceCard.hint}
-                  href="/attendance/harian"
-                />
-              )}
-            </>
-          )}
-          {recruitment && (
-            <>
-              <SummaryCard
-                label="Lowongan Aktif"
-                value={String(recruitment.activeJobs)}
-                hint={recruitment.jobHint || "Belum ada lowongan aktif"}
-                href="/recruitment/lowongan"
-              />
-              <SummaryCard
-                label="Kandidat di Pipeline"
-                value={String(recruitment.totalCandidates)}
-                hint={
-                  recruitment.newLast7Days > 0
-                    ? `+${recruitment.newLast7Days} baru minggu ini`
-                    : "Belum ada pelamar baru"
-                }
-                href="/recruitment/pipeline"
-              />
-              <SummaryCard
-                label="Wawancara Terdekat"
-                value={String(recruitment.upcomingInterviews)}
-                hint={
-                  recruitment.todayInterviews > 0
-                    ? `${recruitment.todayInterviews} hari ini`
-                    : "Tidak ada jadwal hari ini"
-                }
-                href="/recruitment/jadwal"
-              />
-            </>
-          )}
+      {recruitment && (
+        <div className="grid gap-5 xl:grid-cols-3 items-start">
+          <div className="xl:col-span-2 min-w-0">
+            <ApplicantList
+              rows={recruitment.applicants}
+              stages={recruitment.stages}
+              total={recruitment.total}
+            />
+          </div>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1 min-w-0">
+            {hrTasks.length > 0 && <HrTaskCard tasks={hrTasks} />}
+            {employees && attendance && (
+              <AttendanceCard attendance={attendance} employees={employees} />
+            )}
+            <InterviewsCard interviews={recruitment.interviews} />
+            <OpenJobsCard jobs={recruitment.openJobs} />
+          </div>
         </div>
       )}
-
-      <div
-        className={`grid gap-6 ${
-          recruitment ? "lg:grid-cols-5" : ""
-        }`}
-      >
-        <div className={`${recruitment ? "lg:col-span-3" : ""} min-w-0`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className="font-bold text-[17px]">Modul HRIS</div>
-            <span className="text-[12px] sub">
-              {modules.filter((module) => isModuleLive(module)).length} dari{" "}
-              {modules.length} modul siap
-            </span>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {modules.map((module) => (
-              <ModuleCard key={module.id} module={module} />
-            ))}
-          </div>
-          {externalModules.length > 0 && (
-            <>
-              <div className="text-[12px] sub font-semibold mt-6 mb-2">
-                Layanan eksternal
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {externalModules.map((module) => (
-                  <ModuleCard key={module.id} module={module} />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {recruitment && (
-          <div className="lg:col-span-2 min-w-0 flex flex-col gap-6">
-            <ActivityCard activities={recruitment.activities} />
-
-            <div className="card p-6">
-              <div className="font-bold mb-1">Perlu perhatian</div>
-              <div className="text-[13px] sub mb-4">
-                Titik yang menunggu tindakan HR
-              </div>
-              <div className="flex flex-col gap-3 text-[13px]">
-                <Link
-                  prefetch={false}
-                  href="/recruitment/pipeline"
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span>Menunggu screening</span>
-                  <span
-                    className={`tag ${
-                      recruitment.pendingScreening > 0 ? "t-warn" : "t-mute"
-                    }`}
-                  >
-                    {recruitment.pendingScreening} pelamar
-                  </span>
-                </Link>
-                <Link
-                  prefetch={false}
-                  href="/recruitment/jadwal"
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span>Wawancara mendatang</span>
-                  <span className="tag t-ok">
-                    {recruitment.upcomingInterviews} jadwal
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
     </>
   );
 }
 
-function attendanceSummary(stats: AttendanceDashboardStats): {
-  value: string;
-  hint: string;
-} {
-  if (stats.kind === "holiday") {
-    return { value: "Libur", hint: stats.note ?? "Hari libur" };
-  }
-  if (stats.kind === "offday") {
-    return { value: "Non-kerja", hint: stats.note ?? "Hari ini bukan hari kerja" };
-  }
-  if (stats.kind === "no-schedule") {
-    return { value: "—", hint: stats.note ?? "Jadwal kerja belum diatur" };
-  }
-  return {
-    value: `${stats.checkedIn} / ${stats.totalActive}`,
-    hint:
-      stats.totalActive > 0
-        ? `${stats.late} terlambat`
-        : "Belum ada karyawan aktif",
-  };
+function HrTaskCard({ tasks }: { tasks: HrTask[] }) {
+  return (
+    <section className="card py-2 min-w-0">
+      <h2 className="font-bold text-[16px] px-5 pt-3 pb-2">Urusan karyawan</h2>
+      <ul>
+        {tasks.map((task) => (
+          <li key={task.id}>
+            <Link
+              prefetch={false}
+              href={task.href}
+              className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-[#f7f4f2]"
+            >
+              <span
+                className={`t-${task.tone} min-w-8 h-8 px-2 rounded-lg grid place-items-center font-bold text-[13px] shrink-0`}
+              >
+                {task.count}
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold text-[13px]">
+                  {task.title}
+                </span>
+                <span className="block sub text-[12px]">{task.hint}</span>
+              </span>
+              <Icon
+                name="chevron"
+                className="sub shrink-0"
+                style={{ width: 16 }}
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function InfoCard({
+  title,
+  href,
+  linkLabel,
+  children,
+}: {
+  title: string;
+  href: string;
+  linkLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="card p-5 min-w-0 flex flex-col">
+      <h2 className="font-bold text-[16px] mb-4">{title}</h2>
+      <div className="flex-1">{children}</div>
+      <Link
+        prefetch={false}
+        href={href}
+        className="text-[13px] font-semibold underline underline-offset-4 mt-5 w-fit"
+      >
+        {linkLabel}
+      </Link>
+    </section>
+  );
+}
+
+function AttendanceCard({
+  attendance,
+  employees,
+}: {
+  attendance: AttendanceDashboardStats;
+  employees: EmployeeDashboardStats;
+}) {
+  const { checkedIn, totalActive, late } = attendance;
+  const workday = attendance.kind === "workday";
+
+  return (
+    <InfoCard
+      title="Absensi hari ini"
+      href="/attendance/harian"
+      linkLabel="Lihat absensi"
+    >
+      {workday ? (
+        <>
+          <div className="text-[22px] font-bold tracking-tight">
+            {checkedIn} dari {totalActive} sudah absen
+          </div>
+          <div
+            className="h-2 rounded-full overflow-hidden mt-3"
+            style={{ background: "var(--line)" }}
+            aria-hidden="true"
+          >
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${totalActive > 0 ? (checkedIn / totalActive) * 100 : 0}%`,
+                background: "var(--ok)",
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="text-[22px] font-bold tracking-tight">
+          {attendance.kind === "no-schedule"
+            ? "Jadwal kerja belum diatur"
+            : "Hari ini libur"}
+        </div>
+      )}
+      <p className="sub text-[13px] mt-3">
+        {workday && late > 0 && `${late} orang terlambat. `}
+        {!workday && attendance.note && `${attendance.note} `}
+        {employees.activeWorking} karyawan aktif, {employees.probation} di
+        antaranya masa percobaan.
+      </p>
+    </InfoCard>
+  );
+}
+
+function InterviewsCard({
+  interviews,
+}: {
+  interviews: RecruitmentDashboard["interviews"];
+}) {
+  return (
+    <InfoCard
+      title="Wawancara berikutnya"
+      href="/recruitment/jadwal"
+      linkLabel="Lihat semua jadwal"
+    >
+      {interviews.length === 0 ? (
+        <p className="sub text-[13px]">
+          Belum ada jadwal. Buka detail pelamar untuk menjadwalkan wawancara.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {interviews.map((interview) => (
+            <li key={interview.id} className="flex items-center gap-4">
+              <div className="w-16 shrink-0">
+                <div className="text-[11px] sub font-semibold">
+                  {interview.d}
+                </div>
+                <div className="font-bold text-[16px]">{interview.t}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="font-semibold text-[14px] truncate">
+                  {interview.c}
+                </div>
+                <div className="sub text-[12px] truncate">
+                  {interview.p}, pewawancara {interview.i}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </InfoCard>
+  );
+}
+
+function OpenJobsCard({ jobs }: { jobs: RecruitmentDashboard["openJobs"] }) {
+  return (
+    <InfoCard
+      title="Lowongan yang dibuka"
+      href="/recruitment/lowongan"
+      linkLabel="Kelola lowongan"
+    >
+      {jobs.length === 0 ? (
+        <p className="sub text-[13px]">Belum ada lowongan yang dibuka.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {jobs.map((job) => (
+            <li key={job.id}>
+              <Link
+                prefetch={false}
+                href={`/recruitment/lowongan/${job.id}/pelamar`}
+                className="flex items-baseline justify-between gap-3 hover:underline underline-offset-4"
+              >
+                <span className="font-semibold text-[14px] truncate">
+                  {job.title}
+                </span>
+                <span className="sub text-[13px] whitespace-nowrap">
+                  {job.count} pelamar
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </InfoCard>
+  );
 }

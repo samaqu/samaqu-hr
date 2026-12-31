@@ -112,9 +112,9 @@
 }
 
 .rl .rl-primary {
-  background: #111;
+  background: var(--pink);
   color: #fff;
-  border-color: #111;
+  border-color: var(--pink);
 }
 
 .rl .rl-green {

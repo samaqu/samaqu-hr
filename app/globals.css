@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --pink: #111111;
-  --pink-50: #f2f0ef;
-  --pink-100: #e4e0de;
+  /* Palet SAMAQU: biru untuk aksi, krem untuk latar, merah hanya untuk yang mendesak. */
+  --pink: #1a6fbf;
+  --pink-50: #edf4fb;
+  --pink-100: #d3e3f3;
   --ink: #1f1a1c;
   --mute: #6f6669;
-  --line: #ece7e4;
-  --bg: #faf8f6;
+  --line: #e8e1d6;
+  --bg: #f5f0e8;
   --ok: #2f855a;
   --okb: #e8f5ee;
   --warn: #b7791f;
   --warnb: #fdf5e6;
-  --bad: #c53030;
-  --badb: #fdecec;
-  --info: #2b6cb0;
-  --infob: #eaf2fb;
+  --bad: #d91a2a;
+  --badb: #fef0f1;
+  --info: #1a6fbf;
+  --infob: #edf4fb;
 
   /* Lebar standar drawer: kecil, sedang, besar. */
   --drawer-sm: 420px;
@@ -148,7 +149,7 @@ body {
 }
 
 .btn-p:hover {
-  background: #333;
+  background: #155a9c;
 }
 
 .btn-g {
@@ -266,7 +267,7 @@ tbody tr:hover {
   font-weight: 700;
   font-size: 12px;
   background: var(--pink-100);
-  color: var(--pink);
+  color: #155a9c;
   flex: none;
 }
 

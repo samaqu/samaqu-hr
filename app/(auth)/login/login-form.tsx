@@ -58,10 +58,10 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       {error && (
         <div
-          className="p-3 rounded-xl text-[12px]"
+          className="p-3.5 rounded-xl text-[13px] font-medium"
           style={{ background: "var(--badb)", color: "var(--bad)" }}
           role="alert"
         >
@@ -70,15 +70,15 @@ export function LoginForm() {
       )}
 
       <div>
-        <label className="lbl" htmlFor="email">
+        <label className="lbl !text-[13px] !text-[var(--ink)]" htmlFor="email">
           Email
         </label>
         <input
           id="email"
-          className="inp"
+          className="inp !h-13 !px-4 !rounded-xl !text-[15px]"
           type="email"
           autoComplete="email"
-          placeholder="nama@samaqu.co.id"
+          placeholder="nama@email.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={loading}
@@ -86,13 +86,13 @@ export function LoginForm() {
       </div>
 
       <div>
-        <label className="lbl" htmlFor="password">
+        <label className="lbl !text-[13px] !text-[var(--ink)]" htmlFor="password">
           Kata sandi
         </label>
         <div className="relative">
           <input
             id="password"
-            className="inp pr-16"
+            className="inp !h-13 !pl-4 !pr-28 !rounded-xl !text-[15px]"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             placeholder="••••••••"
@@ -102,7 +102,7 @@ export function LoginForm() {
           />
           <button
             type="button"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-2 py-1 rounded-md"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[13px] font-semibold px-2 py-2 rounded-md"
             style={{ color: "var(--pink)" }}
             onClick={() => setShowPassword((value) => !value)}
             aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
@@ -112,16 +112,20 @@ export function LoginForm() {
         </div>
       </div>
 
-      <button className="btn btn-p w-full justify-center" type="submit" disabled={loading}>
+      <button
+        className="btn btn-p w-full justify-center !h-13 !rounded-xl !text-[15px]"
+        type="submit"
+        disabled={loading}
+      >
         {loading ? "Memproses…" : "Masuk"}
       </button>
 
-      <div className="flex items-center justify-between text-[12px]">
-        <Link className="sub underline" href="/forgot-password">
-          Lupa kata sandi?
-        </Link>
-        <span className="sub">Akun dibuat oleh administrator</span>
-      </div>
+      <Link
+        className="text-[14px] font-semibold underline underline-offset-4 self-center py-1"
+        href="/forgot-password"
+      >
+        Lupa kata sandi?
+      </Link>
     </form>
   );
 }

@@ -61,7 +61,7 @@ export function PipelineCard({ metrics }: { metrics: PipelineMetric[] }) {
                         ? "var(--pink)"
                         : metric.stage === "Ditolak"
                           ? "#D9CFCA"
-                          : `rgba(17,17,17,${0.12 + i * 0.12})`,
+                          : `rgba(26,111,191,${0.12 + i * 0.12})`,
                   }}
                 />
               </div>
